@@ -9,6 +9,8 @@ Your [3D Slicer](https://www.slicer.org) scene in the room, in AR glasses, strea
 - **Slice views as panels.** Visible slice views open as GUI video panels next to the model. A separate **Slice controls** Qt panel has Red, Yellow and Green offset sliders and millimetre values, synchronized with Slicer in both directions.
 - **Several receivers.** Stream to several headsets and Visualizers at once, up to eight, and add or remove them while streaming.
 
+**ParaView Live r7.1** streams ParaView scenes and adds volume playback, a time slider and interactive slices for OpenFOAM cases. The `Tube3D` preset demonstrates all three features in QAROS Visualizer. [ParaView installation and build instructions](docs/PARAVIEW_LIVE.md)
+
 The old QAROS Streaming module (`QarosVTK.py`) was removed on 2026-10-22. ANARI remains a separate alternative: this package does not install it, and Live capture does not support it.
 
 ## Requirements
