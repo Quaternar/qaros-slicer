@@ -15,6 +15,20 @@ Historical prototype details below document earlier work; they do not advertise
 the retired Slicer module. Shared standalone code remains for the earlier
 ParaView prototype and development tests.
 
+## Sender startup retries per volume (2026-12-15)
+
+- Each receiver creates its volumes' senders one after another, each bounded by
+  a 5 s cancel token; creation waits for the QAROS mixer to negotiate the layout.
+- A mixer stall of about 5-10 s fails the first volume and lets the next one
+  connect. That volume used to stay failed until Stop / Start, because only a
+  receiver with no ready sender was retired and restarted.
+- `HostStreamStartup` now retries a failed volume every 2 s while another
+  volume of the same receiver is ready, without touching the ready senders
+  (`WORKSPACE_RETRY` in `host-bridge.log`). With no volume ready the
+  receiver-level retire and restart still applies, so the two never overlap.
+- Stop and receiver retirement end the retries through the same stop request
+  and cancel token as the first attempt.
+
 ## Slicer r8.8 candidate: independent receiver completion (2026-11-03)
 
 The ParaView r6c transport changes are portable to Slicer's existing ABI 5

@@ -766,7 +766,10 @@ struct Session {
 #endif
     host.note("TARGET_SELECTED type="+target_label(slot)+" peer="+id_text(peer)+" name="+name);
     target.startup=std::make_unique<qarvtk::HostStreamStartup>(volumes.size());
-    target.startup->start([this,slot](std::size_t i){start_stream(slot,i);},[this]{return host.stopping.load();});
+    // A volume whose sender failed is retried while another volume of this
+    // receiver streams; with none ready the receiver is retired and restarted.
+    target.startup->start([this,slot](std::size_t i){start_stream(slot,i);},[this]{return host.stopping.load();},
+      std::chrono::milliseconds(std::chrono::seconds(2)));
   }
   void retire_target(std::size_t slot,const std::string& reason){
     auto& target=targets[slot];
@@ -1166,6 +1169,10 @@ struct Session {
       if(!startup||targets[route.target].retirement)continue;
       const auto state=startup->state(route.volume);
       if(state==streams[i].reported)continue;
+      if(streams[i].reported==qarvtk::HostStreamStartup::State::failed)
+        host.note("WORKSPACE_RETRY index="+std::to_string(i)+" target="+target_label(route.target)+
+          " name="+host.volumes[route.volume].name+" state="+(state==qarvtk::HostStreamStartup::State::ready?"ready":"connecting")+
+          " completed_attempts="+std::to_string(startup->attempts(route.volume)));
       streams[i].reported=state;changed=true;
       if(state==qarvtk::HostStreamStartup::State::failed)
         host.note("WORKSPACE_FAILED index="+std::to_string(i)+" target="+target_label(route.target)+

@@ -40,6 +40,11 @@ behaviour is released at once: CI moves the `Unreleased` entries under the new v
 
 ### Bug fixes
 
+- Slicer Live retries a volume whose stream could not start, every 2 seconds,
+  while the receiver's other volumes keep streaming. A short QAROS stall during
+  Start no longer leaves one workspace failed with `create live sender (6)`
+  until Stop / Start.
+
 - Slicer Live r8.15 adds a release guard using fresh SDK fingertip data
   when the finger withdraws, suppresses further updates from that old contact,
   and allows another contact without leaving the panel. Contacts remain separate

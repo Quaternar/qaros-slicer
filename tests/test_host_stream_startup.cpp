@@ -116,5 +116,65 @@ int main(){
     {std::lock_guard<std::mutex> lock(mutex);cancelled=true;}condition.notify_all();
     for(std::size_t t=0;t<2;++t){targets[t].join();require(attempts[t]==1&&targets[t].done(),"Target worker survived shutdown");}
   }
-  std::cout<<"PASS: nonblocking volume/target startup; isolated target poses and shared source routes; cancellation and join of both targets\n";
+  // Regression: a receiver stall timed out volume 0's create, volume 1 then
+  // connected, and volume 0 stayed failed for good. With a retry delay it is
+  // retried while volume 1 streams, without touching volume 1.
+  {
+    Startup startup(2);std::atomic<int> first{0},second{0};
+    startup.start([&](std::size_t i){
+      if(i==1){++second;return;}
+      if(++first<3)throw std::runtime_error("create live sender (6): Timeout");
+    },[]{return false;},20ms);
+    until([&]{return startup.done();});
+    until([&]{return startup.ready(0);});
+    require(first==3&&startup.attempts(0)==3,"Failed volume not retried until it connected");
+    require(second==1&&startup.attempts(1)==1,"Retry reconnected a healthy volume");
+    require(startup.error(0).empty(),"Recovered volume still reports its old error");
+    startup.request_stop();startup.join();
+  }
+  // With no volume ready the owner restarts the whole receiver, so the worker
+  // must not retry on its own; with no delay it ends after one pass.
+  {
+    Startup startup(2);std::atomic<int> attempts{0};
+    startup.start([&](std::size_t){++attempts;throw std::runtime_error("timeout");},[]{return false;},10ms);
+    until([&]{return startup.done();});
+    std::this_thread::sleep_for(150ms);
+    require(attempts==2,"Retried a receiver with no ready volume");
+    require(startup.error(0)=="timeout"&&startup.error(1)=="timeout","Failure detail lost");
+    startup.request_stop();startup.join();
+  }
+  // Stop during the retry back-off returns at once, and the external stop
+  // predicate ends the retries as well.
+  {
+    Startup startup(2);
+    startup.start([](std::size_t i){if(i==1)throw std::runtime_error("timeout");},[]{return false;},10s);
+    until([&]{return startup.done();});
+    const auto begin=std::chrono::steady_clock::now();
+    startup.request_stop();startup.join();
+    require(std::chrono::steady_clock::now()-begin<1s,"Retry back-off delayed shutdown");
+    std::atomic<bool> stopped{false};Startup external(2);
+    external.start([](std::size_t i){if(i==1)throw std::runtime_error("timeout");},[&]{return stopped.load();},10s);
+    until([&]{return external.done();});
+    stopped=true;
+    const auto external_begin=std::chrono::steady_clock::now();
+    external.join();
+    require(std::chrono::steady_clock::now()-external_begin<1s,"Host stop did not end retries");
+    require(external.attempts(1)==1,"Retried after host stop");
+  }
+  // Error text is read by the GUI thread while a retry rewrites it.
+  {
+    Startup startup(2);std::atomic<int> n{0};
+    startup.start([&](std::size_t i){
+      if(i==1)return;
+      throw std::runtime_error("timeout attempt "+std::to_string(++n)+std::string(200,'x'));
+    },[]{return false;},1ms);
+    until([&]{return startup.attempts(0)>=2;});
+    for(int reads=0;startup.attempts(0)<40;++reads){
+      const auto text=startup.error(0);
+      require(text.empty()||(text.rfind("timeout attempt ",0)==0&&text.size()>200),"Torn error text");
+    }
+    startup.request_stop();startup.join();
+  }
+  std::cout<<"PASS: nonblocking volume/target startup; isolated target poses and shared source routes; cancellation and join of both targets; "
+    "failed-volume retry beside a ready volume\n";
 }
