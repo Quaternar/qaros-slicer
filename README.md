@@ -19,7 +19,8 @@ The old QAROS Streaming module (`QarosVTK.py`) was removed on 2026-10-22. ANARI 
 
 | Bridge built from | QAROS it runs with |
 | --- | --- |
-| `main` with the `external/qaros` submodule, or `downloads/qarvtk-live-0.10.0-rc.4.16.zip` | QAROS 0.10.0-rc.4.16+793871a8, header `231b63f8` |
+| `main` with the `external/qaros` submodule | QAROS 0.10.0 built from qaros `dev` at `26abc827` or later with the same header, `41c468d4` |
+| `downloads/qarvtk-live-0.10.0-rc.4.16.zip`, or a source build against that SDK | QAROS 0.10.0-rc.4.16+793871a8, header `231b63f8` |
 | Archived `downloads/qarvtk-live-dev3184.zip` | QAROS 0.9.0-dev.3184+2ccfb349, header `f3bbddfd` |
 
 - QAROS and the headset player apps must run the same version. After an update, the Hub may ask you to approve the app or pair the device again.

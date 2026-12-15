@@ -28,6 +28,11 @@ behaviour is released at once: CI moves the `Unreleased` entries under the new v
 
 ### Enhancements
 
+- The bridge builds against and runs with current QAROS 0.10.0 builds (C API
+  header `41c468d4`). The QAROS submodule is pinned to qaros `dev` at that
+  header. The installed 0.10.0-rc.4.16 header `231b63f8` stays supported with
+  the same features; the prebuilt package and updater still target rc.4.16.
+
 - Support the installed QAROS 0.10.0-rc.4.16 runtime in Slicer Live r8.9. The
   Windows updater installs the matching bridge and Python module, and saved
   older SDK paths migrate to the installed runtime. The QAROS submodule is
